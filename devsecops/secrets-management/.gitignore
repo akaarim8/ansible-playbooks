@@ -1,0 +1,22 @@
+# Never commit secrets to Git!
+# This file lists what to ignore
+
+# Environment files with secrets
+.env
+.env.local
+.env.*.local
+
+# Secret files
+secrets/
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Credentials
+credentials.json
+service-account.json
+
+# API keys
+config/secrets.js
+config/secrets.yaml

@@ -1,0 +1,35 @@
+# Pre-commit Hooks
+# Automatically check code before you commit
+
+repos:
+  # Check for secrets before committing
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.4.0
+    hooks:
+      - id: detect-secrets
+        args: ['--baseline', '.secrets.baseline']
+        description: "Detects secrets in code"
+
+  # Check for hardcoded passwords
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.4.0
+    hooks:
+      - id: detect-private-key
+        description: "Detects private keys in code"
+      
+      - id: check-yaml
+        description: "Validates YAML files"
+      
+      - id: check-json
+        description: "Validates JSON files"
+      
+      - id: trailing-whitespace
+        description: "Removes trailing whitespace"
+
+  # Security linting
+  - repo: https://github.com/PyCQA/bandit
+    rev: 1.7.5
+    hooks:
+      - id: bandit
+        args: ['-r', '.', '-f', 'json']
+        description: "Python security scanner"

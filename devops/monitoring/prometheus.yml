@@ -1,0 +1,25 @@
+# Prometheus Configuration
+# Prometheus collects metrics (numbers about your application's performance)
+
+global:
+  # How often to collect metrics
+  scrape_interval: 15s
+  # How long to wait for a response
+  scrape_timeout: 10s
+
+# What to monitor
+scrape_configs:
+  # Monitor the web application
+  - job_name: 'web-app'
+    static_configs:
+      - targets: ['localhost:3000']
+        labels:
+          service: 'web-application'
+          environment: 'production'
+
+  # Monitor the database
+  - job_name: 'database'
+    static_configs:
+      - targets: ['localhost:5432']
+        labels:
+          service: 'postgres-db'

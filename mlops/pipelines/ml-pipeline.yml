@@ -1,0 +1,124 @@
+# ML Pipeline Definition
+# This defines the complete ML workflow from data to deployment
+
+name: ML Training and Deployment Pipeline
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'data/**'
+      - 'training/**'
+  schedule:
+    # Retrain weekly
+    - cron: '0 2 * * 0'
+  workflow_dispatch:  # Manual trigger
+
+jobs:
+  # Step 1: Data validation
+  validate-data:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Setup Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+    
+    - name: Install dependencies
+      run: |
+        pip install pandas numpy
+    
+    - name: Validate data
+      run: |
+        python -c "
+        import pandas as pd
+        df = pd.read_csv('data/processed/train.csv')
+        assert not df.empty, 'Data is empty'
+        assert 'target' in df.columns, 'Target column missing'
+        print('Data validation passed')
+        "
+
+  # Step 2: Train model
+  train-model:
+    needs: validate-data
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Setup Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+    
+    - name: Install dependencies
+      run: |
+        cd training
+        pip install -r requirements.txt
+    
+    - name: Train model
+      run: |
+        cd training
+        python train_model.py
+    
+    - name: Upload model artifact
+      uses: actions/upload-artifact@v3
+      with:
+        name: trained-model
+        path: models/
+        retention-days: 30
+
+  # Step 3: Evaluate model
+  evaluate-model:
+    needs: train-model
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Download model
+      uses: actions/download-artifact@v3
+      with:
+        name: trained-model
+    
+    - name: Setup Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+    
+    - name: Evaluate model
+      run: |
+        python -c "
+        import json
+        import glob
+        metrics_file = glob.glob('models/*_metrics.json')[0]
+        with open(metrics_file) as f:
+            metrics = json.load(f)
+        accuracy = metrics['accuracy']
+        assert accuracy > 0.7, f'Accuracy too low: {accuracy}'
+        print(f'Model accuracy: {accuracy}')
+        "
+
+  # Step 4: Deploy if good
+  deploy-model:
+    needs: evaluate-model
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Download model
+      uses: actions/download-artifact@v3
+      with:
+        name: trained-model
+    
+    - name: Build Docker image
+      run: |
+        cd deployment
+        docker build -t ml-api:${{ github.sha }} .
+    
+    - name: Deploy to staging
+      run: |
+        echo "Deploying model to staging environment"
+        # Add your deployment commands here
+        # Example: kubectl apply, docker push, etc.
