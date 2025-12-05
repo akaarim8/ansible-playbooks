@@ -1,0 +1,104 @@
+version: '3.8'
+
+services:
+  # Trivy - Container and vulnerability scanner
+  trivy:
+    image: aquasec/trivy:latest
+    container_name: trivy
+    volumes:
+      - ./:/workspace
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: --help
+    networks:
+      - security-scanning
+
+  # OWASP Dependency Check
+  dependency-check:
+    image: owasp/dependency-check:latest
+    container_name: dependency-check
+    volumes:
+      - ./:/src
+      - ./reports:/report
+      - dependency-check-data:/usr/share/dependency-check/data
+    command: >
+      --scan /src
+      --format "ALL"
+      --project "security-scan"
+      --out /report
+    networks:
+      - security-scanning
+
+  # Semgrep - Static analysis
+  semgrep:
+    image: returntocorp/semgrep:latest
+    container_name: semgrep
+    volumes:
+      - ./:/src
+    working_dir: /src
+    command: --config=auto --json --output=/src/reports/semgrep.json
+    networks:
+      - security-scanning
+
+  # GitLeaks - Secret detection
+  gitleaks:
+    image: zricethezav/gitleaks:latest
+    container_name: gitleaks
+    volumes:
+      - ./:/path
+    command: detect --source=/path --report-path=/path/reports/gitleaks.json --report-format=json --verbose
+    networks:
+      - security-scanning
+
+  # Checkov - IaC security scanner
+  checkov:
+    image: bridgecrew/checkov:latest
+    container_name: checkov
+    volumes:
+      - ./:/tf
+    command: -d /tf --output json --output-file /tf/reports/checkov.json
+    networks:
+      - security-scanning
+
+  # Dockle - Docker image linter
+  dockle:
+    image: goodwithtech/dockle:latest
+    container_name: dockle
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - security-scanning
+
+  # Security report dashboard
+  defectdojo:
+    image: defectdojo/defectdojo-django:latest
+    container_name: defectdojo
+    ports:
+      - "8000:8000"
+    environment:
+      - DD_DATABASE_URL=postgresql://defectdojo:defectdojo@postgres:5432/defectdojo
+      - DD_SECRET_KEY=your-secret-key-change-this
+      - DD_ALLOWED_HOSTS=*
+    depends_on:
+      - postgres
+    networks:
+      - security-scanning
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: defectdojo-postgres
+    environment:
+      - POSTGRES_DB=defectdojo
+      - POSTGRES_USER=defectdojo
+      - POSTGRES_PASSWORD=defectdojo
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - security-scanning
+
+volumes:
+  dependency-check-data:
+  postgres_data:
+
+networks:
+  security-scanning:
+    driver: bridge

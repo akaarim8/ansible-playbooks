@@ -1,0 +1,187 @@
+pipeline {
+    agent any
+    
+    environment {
+        APP_NAME = 'nodejs-app'
+        DOCKER_REGISTRY = 'localhost:5000'
+        DOCKER_IMAGE = "${DOCKER_REGISTRY}/${APP_NAME}"
+        KUBECONFIG = credentials('kubeconfig')
+    }
+    
+    stages {
+        stage('Checkout') {
+            steps {
+                git branch: 'main',
+                    url: 'https://github.com/your-org/your-repo.git',
+                    credentialsId: 'github-credentials'
+                
+                script {
+                    env.GIT_COMMIT_SHORT = sh(
+                        script: "git rev-parse --short HEAD",
+                        returnStdout: true
+                    ).trim()
+                }
+            }
+        }
+        
+        stage('Install Dependencies') {
+            steps {
+                sh 'npm ci'
+            }
+        }
+        
+        stage('Lint') {
+            steps {
+                sh 'npm run lint'
+            }
+        }
+        
+        stage('Unit Tests') {
+            steps {
+                sh 'npm run test:unit'
+            }
+            post {
+                always {
+                    junit 'test-results/**/*.xml'
+                    publishHTML(target: [
+                        reportDir: 'coverage',
+                        reportFiles: 'index.html',
+                        reportName: 'Coverage Report'
+                    ])
+                }
+            }
+        }
+        
+        stage('Security Scan') {
+            parallel {
+                stage('Dependency Check') {
+                    steps {
+                        sh 'npm audit --audit-level=high'
+                    }
+                }
+                stage('SAST') {
+                    steps {
+                        sh 'npm run security:scan'
+                    }
+                }
+            }
+        }
+        
+        stage('SonarQube Analysis') {
+            steps {
+                withSonarQubeEnv('SonarQube') {
+                    sh '''
+                        sonar-scanner \
+                        -Dsonar.projectKey=${APP_NAME} \
+                        -Dsonar.sources=. \
+                        -Dsonar.host.url=http://sonarqube:9000
+                    '''
+                }
+            }
+        }
+        
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+        
+        stage('Build Docker Image') {
+            steps {
+                script {
+                    docker.build("${DOCKER_IMAGE}:${GIT_COMMIT_SHORT}")
+                    docker.build("${DOCKER_IMAGE}:latest")
+                }
+            }
+        }
+        
+        stage('Push to Registry') {
+            steps {
+                script {
+                    docker.withRegistry("http://${DOCKER_REGISTRY}") {
+                        docker.image("${DOCKER_IMAGE}:${GIT_COMMIT_SHORT}").push()
+                        docker.image("${DOCKER_IMAGE}:latest").push()
+                    }
+                }
+            }
+        }
+        
+        stage('Deploy to Dev') {
+            steps {
+                sh """
+                    kubectl set image deployment/${APP_NAME} \
+                    ${APP_NAME}=${DOCKER_IMAGE}:${GIT_COMMIT_SHORT} \
+                    -n development
+                    
+                    kubectl rollout status deployment/${APP_NAME} -n development
+                """
+            }
+        }
+        
+        stage('Integration Tests') {
+            steps {
+                sh 'npm run test:integration'
+            }
+        }
+        
+        stage('Deploy to Staging') {
+            when {
+                branch 'main'
+            }
+            steps {
+                input message: 'Deploy to Staging?', ok: 'Deploy'
+                
+                sh """
+                    kubectl set image deployment/${APP_NAME} \
+                    ${APP_NAME}=${DOCKER_IMAGE}:${GIT_COMMIT_SHORT} \
+                    -n staging
+                    
+                    kubectl rollout status deployment/${APP_NAME} -n staging
+                """
+            }
+        }
+        
+        stage('Smoke Tests') {
+            steps {
+                sh 'npm run test:smoke'
+            }
+        }
+        
+        stage('Deploy to Production') {
+            when {
+                branch 'main'
+            }
+            steps {
+                input message: 'Deploy to Production?', ok: 'Deploy', submitter: 'admin'
+                
+                sh """
+                    kubectl set image deployment/${APP_NAME} \
+                    ${APP_NAME}=${DOCKER_IMAGE}:${GIT_COMMIT_SHORT} \
+                    -n production
+                    
+                    kubectl rollout status deployment/${APP_NAME} -n production
+                """
+            }
+        }
+    }
+    
+    post {
+        success {
+            slackSend(
+                color: 'good',
+                message: "Build Successful: ${env.JOB_NAME} - ${env.BUILD_NUMBER}"
+            )
+        }
+        failure {
+            slackSend(
+                color: 'danger',
+                message: "Build Failed: ${env.JOB_NAME} - ${env.BUILD_NUMBER}"
+            )
+        }
+        always {
+            cleanWs()
+        }
+    }
+}

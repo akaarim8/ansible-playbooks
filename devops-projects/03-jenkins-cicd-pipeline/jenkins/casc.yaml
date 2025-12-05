@@ -1,0 +1,70 @@
+jenkins:
+  systemMessage: "Jenkins configured automatically by Configuration as Code plugin"
+  
+  numExecutors: 2
+  
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          password: "admin123"
+  
+  authorizationStrategy:
+    globalMatrix:
+      permissions:
+        - "Overall/Administer:admin"
+        - "Overall/Read:authenticated"
+  
+  remotingSecurity:
+    enabled: true
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - usernamePassword:
+              scope: GLOBAL
+              id: "docker-hub"
+              username: "your-dockerhub-username"
+              password: "your-dockerhub-password"
+              description: "Docker Hub credentials"
+          - string:
+              scope: GLOBAL
+              id: "slack-token"
+              secret: "your-slack-token"
+              description: "Slack notification token"
+
+tool:
+  git:
+    installations:
+      - name: "Default"
+        home: "git"
+  
+  maven:
+    installations:
+      - name: "Maven 3.8"
+        properties:
+          - installSource:
+              installers:
+                - maven:
+                    id: "3.8.6"
+  
+  jdk:
+    installations:
+      - name: "JDK 17"
+        properties:
+          - installSource:
+              installers:
+                - adoptOpenJdkInstaller:
+                    id: "jdk-17.0.2+8"
+
+unclassified:
+  location:
+    url: "http://localhost:8080/"
+  
+  sonarGlobalConfiguration:
+    installations:
+      - name: "SonarQube"
+        serverUrl: "http://sonarqube:9000"
+        credentialsId: "sonar-token"

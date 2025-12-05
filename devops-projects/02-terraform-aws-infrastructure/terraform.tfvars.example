@@ -1,0 +1,28 @@
+# Copy this file to terraform.tfvars and fill in your values
+# DO NOT commit terraform.tfvars to version control!
+
+aws_region  = "us-east-1"
+environment = "dev"
+project_name = "my-project"
+
+# VPC Configuration
+vpc_cidr             = "10.0.0.0/16"
+availability_zones   = ["us-east-1a", "us-east-1b"]
+public_subnet_cidrs  = ["10.0.1.0/24", "10.0.2.0/24"]
+private_subnet_cidrs = ["10.0.10.0/24", "10.0.20.0/24"]
+
+# EC2 Configuration
+instance_type       = "t3.micro"
+asg_min_size        = 2
+asg_max_size        = 6
+asg_desired_capacity = 2
+
+# RDS Configuration
+db_name            = "appdb"
+db_username        = "dbadmin"
+db_password        = "YourSecurePassword123!"  # Use AWS Secrets Manager in production!
+db_instance_class  = "db.t3.micro"
+db_allocated_storage = 20
+
+# Monitoring
+alert_email = "your-email@example.com"
