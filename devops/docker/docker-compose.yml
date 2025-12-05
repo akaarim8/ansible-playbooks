@@ -1,0 +1,45 @@
+# docker-compose.yml - Run multiple containers together
+# Useful for running app + database + other services
+
+version: '3.8'
+
+services:
+  # Service 1: Web application
+  web:
+    build: .  # Build from Dockerfile in current directory
+    ports:
+      - "8000:8000"  # Map host port 8000 to container port 8000
+    environment:
+      - DATABASE_URL=postgresql://db:5432/mydb
+    depends_on:
+      - db  # Start database first
+    volumes:
+      - ./app:/app  # Mount local app folder to container
+      
+  # Service 2: PostgreSQL database
+  db:
+    image: postgres:14  # Use official PostgreSQL image
+    environment:
+      - POSTGRES_USER=myuser
+      - POSTGRES_PASSWORD=mypassword
+      - POSTGRES_DB=mydb
+    volumes:
+      - postgres_data:/var/lib/postgresql/data  # Persist data
+    ports:
+      - "5432:5432"
+      
+  # Service 3: Redis (for caching)
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+# Named volumes (data that persists)
+volumes:
+  postgres_data:
+
+# How to use:
+# 1. Start all services: docker-compose up
+# 2. Start in background: docker-compose up -d
+# 3. Stop: docker-compose down
+# 4. View logs: docker-compose logs

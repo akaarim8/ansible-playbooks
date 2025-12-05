@@ -1,0 +1,58 @@
+# Kubernetes Deployment - Manages application pods
+# Pods are the smallest deployable units in Kubernetes
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myapp-deployment
+  labels:
+    app: myapp
+spec:
+  # How many copies (replicas) of the app to run
+  replicas: 3
+  
+  selector:
+    matchLabels:
+      app: myapp
+      
+  template:
+    metadata:
+      labels:
+        app: myapp
+    spec:
+      containers:
+      - name: myapp
+        image: myapp:latest  # Docker image to use
+        ports:
+        - containerPort: 8000
+        env:
+        - name: DATABASE_URL
+          value: "postgresql://db-service:5432/mydb"
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+
+---
+# Kubernetes Service - Exposes deployment to network
+apiVersion: v1
+kind: Service
+metadata:
+  name: myapp-service
+spec:
+  selector:
+    app: myapp
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 8000
+  type: LoadBalancer  # Makes service accessible from outside
+
+# How to use:
+# 1. Apply: kubectl apply -f deployment.yaml
+# 2. Check status: kubectl get deployments
+# 3. View pods: kubectl get pods
+# 4. Delete: kubectl delete -f deployment.yaml

@@ -1,0 +1,54 @@
+# GitLab CI/CD Pipeline
+# This file goes in the root of your GitLab repository
+
+# Stages define the order of jobs
+stages:
+  - test
+  - build
+  - deploy
+
+# Variables available to all jobs
+variables:
+  DOCKER_IMAGE: myapp:latest
+
+# Job 1: Run tests
+test:
+  stage: test
+  image: python:3.9  # Use Python Docker image
+  
+  script:
+    - pip install -r requirements.txt
+    - pytest tests/
+    
+  only:
+    - main
+    - develop
+    - merge_requests
+
+# Job 2: Build Docker image
+build:
+  stage: build
+  image: docker:latest
+  
+  services:
+    - docker:dind  # Docker-in-Docker service
+    
+  script:
+    - docker build -t $DOCKER_IMAGE .
+    - docker push $DOCKER_IMAGE
+    
+  only:
+    - main
+
+# Job 3: Deploy
+deploy:
+  stage: deploy
+  image: alpine:latest
+  
+  script:
+    - echo "Deploying application..."
+    # Add deployment commands here
+    
+  only:
+    - main
+  when: manual  # Requires manual trigger
