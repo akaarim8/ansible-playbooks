@@ -1,0 +1,8 @@
+# ✅ SAFE - Updated packages with no known vulnerabilities
+# These are the fixed versions
+
+flask==3.0.0
+django==5.0.0
+requests==2.31.0
+pyyaml==6.0.1
+pillow==10.1.0

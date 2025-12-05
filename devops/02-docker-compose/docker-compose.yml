@@ -1,0 +1,76 @@
+# Docker Compose file
+# Defines all services that make up our application
+
+version: '3.8'
+
+services:
+  # ===========================================
+  # Backend API Service
+  # ===========================================
+  backend:
+    # Build from the backend folder's Dockerfile
+    build: ./backend
+    
+    # Map port 5000 on your computer to 5000 in container
+    ports:
+      - "5000:5000"
+    
+    # Wait for database to be ready before starting
+    depends_on:
+      - db
+    
+    # Environment variables for the app
+    environment:
+      - DATABASE_URL=postgresql://user:password@db:5432/myapp
+      - FLASK_ENV=development
+    
+    # Restart if it crashes
+    restart: unless-stopped
+
+  # ===========================================
+  # PostgreSQL Database
+  # ===========================================
+  db:
+    # Use official PostgreSQL image
+    image: postgres:15-alpine
+    
+    # Database configuration
+    environment:
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=myapp
+    
+    # Store data in a named volume (persists between restarts)
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    
+    # Restart if it crashes
+    restart: unless-stopped
+
+  # ===========================================
+  # Frontend Web Server
+  # ===========================================
+  frontend:
+    # Use lightweight nginx image
+    image: nginx:alpine
+    
+    # Map port 8080 on your computer to 80 in container
+    ports:
+      - "8080:80"
+    
+    # Mount our frontend files into nginx
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+    
+    # Wait for backend to be ready
+    depends_on:
+      - backend
+    
+    restart: unless-stopped
+
+# ===========================================
+# Named Volumes
+# ===========================================
+# These persist data even when containers are removed
+volumes:
+  postgres_data:

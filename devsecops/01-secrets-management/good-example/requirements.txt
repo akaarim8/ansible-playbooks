@@ -1,0 +1,2 @@
+# Dependencies for secrets management example
+python-dotenv==1.0.0

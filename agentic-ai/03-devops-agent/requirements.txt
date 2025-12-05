@@ -1,0 +1,7 @@
+# DevOps agent dependencies
+
+# Optional: For OpenAI
+openai==1.6.1
+
+# Optional: For system info on all platforms
+psutil==5.9.7

@@ -1,0 +1,64 @@
+# Kubernetes Deployment
+# This tells Kubernetes HOW to run your app
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-app
+  labels:
+    app: my-app
+spec:
+  # How many copies of your app to run
+  replicas: 3
+  
+  # How to find pods that belong to this deployment
+  selector:
+    matchLabels:
+      app: my-app
+  
+  # Template for creating pods
+  template:
+    metadata:
+      labels:
+        app: my-app
+    spec:
+      containers:
+        - name: my-app
+          # Using nginx as a simple example
+          image: nginx:alpine
+          
+          # Port the container listens on
+          ports:
+            - containerPort: 80
+          
+          # Environment variables from ConfigMap
+          envFrom:
+            - configMapRef:
+                name: my-app-config
+          
+          # Resource limits (important for production!)
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "100m"
+            limits:
+              memory: "128Mi"
+              cpu: "200m"
+          
+          # Health checks
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 5
+
+---
+# This separator allows multiple objects in one file

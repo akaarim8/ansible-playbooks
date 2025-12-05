@@ -1,0 +1,66 @@
+# SAST Scanning GitHub Actions Workflow
+# This runs security scans on every push and pull request
+
+name: Security Scan (SAST)
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  # Also run weekly
+  schedule:
+    - cron: '0 0 * * 0'
+
+jobs:
+  # Semgrep - Language agnostic scanner
+  semgrep:
+    name: Semgrep Scan
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Run Semgrep
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: >-
+            p/security-audit
+            p/owasp-top-ten
+            p/secrets
+      
+      - name: Upload Semgrep results
+        uses: github/codeql-action/upload-sarif@v2
+        if: always()
+        with:
+          sarif_file: semgrep.sarif
+
+  # Bandit - Python-specific scanner
+  bandit:
+    name: Bandit Scan (Python)
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      
+      - name: Install Bandit
+        run: pip install bandit
+      
+      - name: Run Bandit
+        run: bandit -r . -f json -o bandit-results.json || true
+      
+      - name: Display results
+        run: cat bandit-results.json
+      
+      - name: Upload results
+        uses: actions/upload-artifact@v3
+        with:
+          name: bandit-results
+          path: bandit-results.json

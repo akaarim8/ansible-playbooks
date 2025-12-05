@@ -1,0 +1,28 @@
+# ML Project Configuration
+# Modify these values instead of hardcoding in scripts
+
+# Data paths
+data:
+  raw_path: "data/raw"
+  processed_path: "data/processed"
+  train_file: "train.csv"
+  test_file: "test.csv"
+
+# Model settings
+model:
+  name: "random_forest"
+  random_state: 42
+  n_estimators: 100
+  max_depth: 10
+
+# Training parameters
+training:
+  test_size: 0.2
+  validation_size: 0.1
+  cross_validation_folds: 5
+
+# Output paths
+paths:
+  models: "models/trained"
+  logs: "logs"
+  predictions: "models/predictions"

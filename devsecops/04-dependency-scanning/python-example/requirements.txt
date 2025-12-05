@@ -1,0 +1,9 @@
+# ⚠️ Example with INTENTIONALLY VULNERABLE packages
+# Run: pip-audit -r requirements.txt
+
+# These old versions have known vulnerabilities
+flask==1.0.2
+django==2.2.0
+requests==2.20.0
+pyyaml==5.3
+pillow==8.0.0

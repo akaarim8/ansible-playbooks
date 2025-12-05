@@ -1,0 +1,19 @@
+# Kubernetes ConfigMap
+# Store configuration data separately from your containers
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: my-app-config
+data:
+  # These become environment variables in your pods
+  APP_NAME: "My Kubernetes App"
+  APP_ENV: "development"
+  LOG_LEVEL: "info"
+  
+  # You can also store whole files
+  # nginx.conf: |
+  #   server {
+  #     listen 80;
+  #     ...
+  #   }

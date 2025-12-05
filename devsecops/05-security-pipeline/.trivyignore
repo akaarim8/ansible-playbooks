@@ -1,0 +1,9 @@
+# Trivy Ignore File
+# Use this to ignore specific vulnerabilities (with justification!)
+# Format: CVE-XXXX-XXXXX
+
+# Example: False positive - not applicable to our use case
+# CVE-2023-12345
+
+# Example: Accepted risk - mitigated by network controls
+# CVE-2023-67890

@@ -1,0 +1,8 @@
+# Tool-using agent dependencies
+
+# Optional: For using OpenAI
+openai==1.6.1
+
+# Optional: For LangChain version
+# langchain==0.1.0
+# langchain-openai==0.0.5

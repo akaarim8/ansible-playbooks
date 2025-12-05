@@ -1,0 +1,28 @@
+# Secrets - NEVER commit these!
+.env
+.env.local
+.env.production
+*.pem
+*.key
+*_rsa
+*_dsa
+*_ecdsa
+*_ed25519
+
+# AWS credentials
+.aws/credentials
+
+# GCP credentials
+*-credentials.json
+service-account*.json
+
+# HashiCorp Vault
+.vault-token
+
+# Age/SOPS keys
+key.txt
+*.age
+
+# Python
+__pycache__/
+*.pyc

@@ -1,0 +1,10 @@
+# Multi-agent system dependencies
+
+# Core
+openai==1.6.1
+
+# Optional: CrewAI framework
+# crewai==0.1.0
+
+# Optional: Microsoft AutoGen
+# pyautogen==0.2.0

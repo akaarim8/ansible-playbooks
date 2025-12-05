@@ -1,0 +1,26 @@
+# Kubernetes Service
+# This provides network access to your pods
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: my-app
+  labels:
+    app: my-app
+spec:
+  # ClusterIP: Only accessible within cluster
+  # NodePort: Accessible on each node's IP
+  # LoadBalancer: Creates external load balancer (cloud only)
+  type: NodePort
+  
+  # Which pods to route traffic to
+  selector:
+    app: my-app
+  
+  # Port configuration
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80          # Service port (what clients connect to)
+      targetPort: 80    # Pod port (where traffic goes)
+      nodePort: 30080   # External port on each node (30000-32767)

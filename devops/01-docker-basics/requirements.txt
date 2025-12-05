@@ -1,0 +1,3 @@
+# Python packages needed for this app
+# Flask is a simple web framework
+flask==3.0.0

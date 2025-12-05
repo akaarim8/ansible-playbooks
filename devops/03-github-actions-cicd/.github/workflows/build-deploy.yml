@@ -1,0 +1,66 @@
+# Build and Deploy Pipeline
+# Builds Docker image and pushes to registry
+
+name: Build and Deploy
+
+on:
+  # Only run on pushes to main (after tests pass)
+  push:
+    branches: [main]
+  
+  # Allow manual trigger
+  workflow_dispatch:
+
+jobs:
+  # Job 1: Build Docker image
+  build:
+    name: Build Docker Image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Log in to Docker Hub (requires secrets to be set)
+      # Go to Settings > Secrets > Actions to add these
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+        # This step will be skipped if secrets aren't set
+
+      # Build the Docker image
+      - name: Build Docker image
+        run: |
+          docker build -t myapp:${{ github.sha }} .
+          docker tag myapp:${{ github.sha }} myapp:latest
+
+      # Push to Docker Hub (only if logged in)
+      - name: Push to Docker Hub
+        if: ${{ secrets.DOCKER_USERNAME != '' }}
+        run: |
+          docker push ${{ secrets.DOCKER_USERNAME }}/myapp:${{ github.sha }}
+          docker push ${{ secrets.DOCKER_USERNAME }}/myapp:latest
+
+  # Job 2: Deploy (example - customize for your setup)
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    needs: build  # Wait for build job to finish
+    
+    # Only deploy from main branch
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Deploy notification
+        run: |
+          echo "🚀 Deployment would happen here!"
+          echo "Branch: ${{ github.ref }}"
+          echo "Commit: ${{ github.sha }}"
+          echo ""
+          echo "In a real setup, you might:"
+          echo "- SSH into your server"
+          echo "- Pull the new Docker image"
+          echo "- Restart the container"
+          echo "- Or use Kubernetes, AWS ECS, etc."
